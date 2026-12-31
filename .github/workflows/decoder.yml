@@ -1,0 +1,40 @@
+name: Decoder
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  playback:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          gh release download mac-3.7.3-1 --pattern '*.tar.gz'
+          shasum -a 256 --check SHA256SUMS
+          tar -xzf decoder.tar.gz
+          for arch in arm64 x86_64; do
+            folder=VLCKit-3.7.3-macOS-$arch-source
+            tar -xzf "$folder.tar.gz"
+            (cd "$folder" && shasum -a 256 --check SHA256SUMS)
+            for file in build.sh configure.py check-audio.py check-refusals.py package-source.py; do
+              cmp "$folder/$file" "$file"
+            done
+          done
+      - name: Decode audio and test seeks
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg; then HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg; fi
+          python3 -c "import platform; assert platform.machine()=='arm64'"
+          python3 fixtures.py fixtures
+          python3 check-audio.py VLCKit.framework fixtures
+          ffmpeg -loglevel error -i fixtures/baseline.mp4 -f lavfi -i 'aevalsrc=0.09*sin(2*PI*440*t)*lt(mod(t\,1)\,0.083333):s=48000:d=48' -map 0:v -map 1:a -c:v copy -ac 6 -c:a truehd -strict -2 -y fixtures/audio-probe.mkv
+          ffprobe -v error -select_streams a -show_entries stream=codec_name,channels fixtures/audio-probe.mkv
+          python3 check-audio.py VLCKit.framework fixtures
+          python3 check-refusals.py VLCKit.framework
