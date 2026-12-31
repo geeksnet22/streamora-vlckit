@@ -78,3 +78,16 @@ replace(http, error, error + '''
             (status == 401 && vlc_http_msg_get_header(sys->resource->response,
                                                     "WWW-Authenticate") == NULL))
             ret = VLC_ETIMEOUT;''')
+
+# Exclude these eight GPL modules from the list of built-ins. Match
+# entire archive names so VLC's dummy video/audio outputs still work.
+replace(driver, '    output_livehttp\n    "', '''    output_livehttp
+    libdolby_surround_decoder_plugin.a
+    libmono_plugin.a
+    libdummy_plugin.a
+    libsyslog_plugin.a
+    libvod_rtsp_plugin.a
+    libstream_out_cycle_plugin.a
+    libstream_out_rtp_plugin.a
+    librotate_plugin.a
+    "''')

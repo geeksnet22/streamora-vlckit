@@ -85,6 +85,7 @@ case "$1" in
     fi ;;
   core)
     # Export the same macOS SDK to the contrib makefiles as to the VLC driver.
+    export VLC_COMPILE_BY=builder VLC_COMPILE_HOST=macos
     export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
     cd kit
     /bin/sh buildMobileVLCKit.sh -x -a "$cpu" -n -v ;;
@@ -106,7 +107,12 @@ case "$1" in
       MACOSX_DEPLOYMENT_TARGET=13.0 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
       GCC_GENERATE_DEBUGGING_SYMBOLS=NO -jobs 3 -quiet build
     product="$WORK/Derived/Build/Products/Release/VLCKit.framework"
-    nm -gU "$product/VLCKit" >"$WORK/symbols"
+    nm "$product/VLCKit" >"$WORK/symbols"
+    if grep -Eq '_vlc_entry__(audio_filter_channel_mixer_(dolby|mono)|control_dummy|logger_syslog|misc_rtsp|stream_out_(cycle|libstream_out_rtp)|video_filter_rotate)$' "$WORK/symbols" ||
+       LC_ALL=C grep -aq 'Licensed under the terms of the GNU General Public License' "$product/VLCKit"; then
+        echo 'Unexpected GPL plugin in VLCKit' >&2
+        exit 1
+    fi
     for codec in mlp truehd aac ac3 eac3; do grep -q "_ff_${codec}_decoder$" "$WORK/symbols"; done
     (cd "$product" && shasum -a 256 VLCKit) >"$WORK/VLCKit.sha256"
     echo "Built $product for $arch" ;;

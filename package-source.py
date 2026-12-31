@@ -65,7 +65,8 @@ notice = """Streamora uses VLCKit 3.7.3 by VideoLAN and contributors under the G
 Lesser General Public License, version 2.1 or later. See COPYING.LIB.
 On 29 December 2026 Streamora adapted the Mac build, enabled the MLP
 parser and MLP and TrueHD decoders, and stopped redundant HTTP opens
-after definitive server refusals. The corresponding source archive
+after definitive server refusals. On 31 December 2026 Streamora excluded
+eight GPL plug-ins from the Mac framework. The corresponding source archive
 includes upstream notices and dependency sources, patches, and build
 instructions. Individual dependencies retain their own licenses.
 """
