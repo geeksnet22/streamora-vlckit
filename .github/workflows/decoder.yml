@@ -33,7 +33,7 @@ jobs:
             echo 'Unexpected GPL plug-in'
             exit 1
           fi
-          for arch in arm64; do
+          for arch in arm64 x86_64; do
             folder=VLCKit-3.7.3-macOS-$arch-source
             tar -xzf "$folder.tar.gz"
             (cd "$folder" && shasum -a 256 --check SHA256SUMS)
